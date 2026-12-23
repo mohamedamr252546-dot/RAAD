@@ -75,6 +75,7 @@ nav button.active{color:#28c7a5}
  <h2 id="authTitle">مرحباً بك في رعد</h2>
  <p class="desc">تواصل مع أصدقائك في مكان واحد.</p>
  <input id="name" placeholder="اسمك" autocomplete="name">
+ <input id="phone" type="tel" placeholder="رقم الموبايل مثال 01012345678" autocomplete="tel" inputmode="tel">
  <input id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
  <input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password">
  <button class="primary" id="authBtn">إنشاء حساب</button>
@@ -114,6 +115,7 @@ nav button.active{color:#28c7a5}
  <div class="setting">
   <strong id="accountName"></strong>
   <p id="accountEmail"></p>
+  <p id="accountPhone"></p>
  </div>
  <button class="secondary" id="settingsBack">العودة للمحادثات</button>
 </section>
@@ -183,11 +185,15 @@ $('authBtn').onclick=async()=>{
  const email=$('email').value.trim().toLowerCase();
  const password=$('password').value;
  const name=$('name').value.trim();
+ const phone=normalizePhone($('phone').value);
 
  error('authError','');
 
- if(!email||!password||(!loginMode&&!name)){
-  return error('authError','من فضلك أكمل البيانات.');
+ if(!email||!password||(!loginMode&&(!name||!phone))){
+  return error('authError','أكمل الاسم ورقم الموبايل والبريد وكلمة المرور.');
+ }
+ if(!loginMode&&!/^\+20\d{10}$/.test(phone)){
+  return error('authError','اكتب رقمًا مصريًا صحيحًا مثل 01012345678.');
  }
  if(password.length<6){
   return error('authError','كلمة المرور يجب ألا تقل عن 6 أحرف.');
@@ -203,6 +209,7 @@ $('authBtn').onclick=async()=>{
     uid:result.user.uid,
     name,
     email,
+    phone,
     createdAt:serverTimestamp()
    });
   }
@@ -213,6 +220,15 @@ $('authBtn').onclick=async()=>{
  }
 };
 
+function normalizePhone(value){
+ let n=String(value||'').replace(/[\s()-]/g,'');
+ if(n.startsWith('00'))n='+'+n.slice(2);
+ if(n.startsWith('01'))n='+20'+n.slice(1);
+ else if(n.startsWith('20'))n='+'+n;
+ else if(n.startsWith('+20')){}
+ return n;
+}
+
 function friendlyError(code){
  const errors={
   'auth/email-already-in-use':'البريد الإلكتروني مستخدم بالفعل.',
@@ -220,6 +236,8 @@ function friendlyError(code){
   'auth/weak-password':'كلمة المرور ضعيفة.',
   'auth/invalid-credential':'البريد أو كلمة المرور غير صحيحة.',
   'auth/network-request-failed':'تحقق من اتصال الإنترنت.',
+  'auth/unauthorized-domain':'افتح التطبيق من دومين مضاف في Firebase Authorized domains.',
+  'auth/operation-not-allowed':'فعّل تسجيل الدخول بالبريد وكلمة المرور من Firebase.',
   'permission-denied':'راجع قواعد أمان Firestore.'
  };
  return errors[code]||('حدث خطأ: '+code);
@@ -252,6 +270,7 @@ onAuthStateChanged(auth,async u=>{
   $('hello').textContent='أهلاً '+p.name+' 👋';
   $('accountName').textContent=p.name;
   $('accountEmail').textContent=u.email;
+  $('accountPhone').textContent='رقم الموبايل: '+(p.phone||'غير مضاف');
   $('logout').hidden=false;
   screen('home');
   listenChats();
@@ -297,21 +316,19 @@ function otherUid(c){
 $('search').oninput=renderChats;
 
 $('newChat').onclick=async()=>{
- const email=prompt('اكتب البريد الإلكتروني للشخص الذي تريد مراسلته:');
- if(!email)return;
- const targetEmail=email.trim().toLowerCase();
-
- if(targetEmail===user.email.toLowerCase()){
-  return alert('لا يمكنك بدء محادثة مع نفسك.');
- }
+ const entered=prompt('اكتب رقم الموبايل المصري للشخص (مثال 01012345678):');
+ if(!entered)return;
+ const targetPhone=normalizePhone(entered);
+ if(!/^\+20\d{10}$/.test(targetPhone))return alert('رقم الموبايل غير صحيح.');
 
  try{
-  const q=query(collection(db,'users'),where('email','==',targetEmail));
+  const q=query(collection(db,'users'),where('phone','==',targetPhone));
   const result=await getDocs(q);
 
-  if(result.empty)return alert('لم يتم العثور على حساب بهذا البريد.');
+  if(result.empty)return alert('لم يتم العثور على حساب بهذا الرقم. تأكد أن صاحب الرقم أنشأ حسابًا وأضاف رقمه.');
 
   const target=result.docs[0].data();
+  if(target.uid===user.uid)return alert('لا يمكنك بدء محادثة مع نفسك.');
   const members=[user.uid,target.uid].sort();
   const id=members.join('_');
 
