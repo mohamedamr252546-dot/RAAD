@@ -1,0 +1,401 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b2d">
+<title>رعد | RAAD Messenger</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#091321;color:#edf4ff;font-family:Tahoma,Arial}
+button,input{font:inherit}
+button{border:0;cursor:pointer}
+.app{max-width:520px;height:100dvh;margin:auto;background:#111d30;display:flex;flex-direction:column}
+header{background:#14243a;padding:16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #26364d}
+.logo{width:43px;height:43px;background:linear-gradient(135deg,#36e0bd,#087d79);border-radius:14px;display:grid;place-items:center;color:#052e29;font-size:24px;font-weight:bold}
+.brand{display:flex;align-items:center;gap:10px}
+h1{font-size:21px;margin:0}
+small{color:#91a2bb}
+.screen{display:none;flex:1;min-height:0;flex-direction:column}
+.screen.active{display:flex}
+.auth{justify-content:center;padding:25px;gap:12px}
+.auth h2{text-align:center;color:#28c7a5}
+.desc{text-align:center;color:#91a2bb;font-size:13px;line-height:1.8}
+input{width:100%;padding:13px;background:#1d2e45;color:white;border:1px solid #344960;border-radius:12px;outline:none}
+input:focus{border-color:#28c7a5}
+.primary{background:#28c7a5;color:#062b27;padding:13px;border-radius:12px;font-weight:bold}
+.secondary{background:#263b54;color:white;padding:11px;border-radius:12px}
+.switch{text-align:center;color:#28c7a5;background:none;padding:10px}
+.welcome{margin:14px;padding:16px;background:linear-gradient(135deg,#173b49,#14243a);border-radius:16px}
+.welcome p{font-size:12px;color:#b4c7d8;line-height:1.7}
+.search{margin:0 14px 10px}
+.list{overflow:auto;flex:1}
+.person{padding:13px 15px;display:flex;gap:12px;align-items:center;border-bottom:1px solid #ffffff0b;cursor:pointer}
+.avatar{width:46px;height:46px;border-radius:15px;background:#24485b;display:grid;place-items:center;font-size:20px}
+.info{flex:1;min-width:0}
+.info strong{font-size:14px}
+.preview{font-size:12px;color:#91a2bb;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.time{font-size:10px;color:#91a2bb}
+nav{display:flex;justify-content:space-around;padding:12px 3px;background:#0e1929}
+nav button{background:none;color:#91a2bb;font-size:11px}
+nav button span{display:block;font-size:20px;margin-bottom:4px}
+nav button.active{color:#28c7a5}
+.chathead{display:flex;align-items:center;gap:10px;padding:10px;background:#14243a}
+.back{background:none;color:white;font-size:25px}
+.messages{flex:1;overflow:auto;padding:14px;background:#0d1928;display:flex;flex-direction:column;gap:9px}
+.msg{max-width:82%;padding:10px 12px;border-radius:13px;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.mine{align-self:flex-start;background:#075e54}
+.theirs{align-self:flex-end;background:#203149}
+.msg small{display:block;text-align:left;font-size:9px;margin-top:4px}
+.composer{display:flex;gap:7px;padding:9px;background:#14243a}
+.composer input{flex:1;min-width:0;border-radius:25px}
+.send{width:45px;border-radius:14px;background:#28c7a5;font-size:20px}
+.panel{padding:18px;overflow:auto;flex:1}
+.panel h2{margin-top:5px}
+.setting{background:#1a2b41;padding:15px;border-radius:14px;margin:12px 0}
+.setting p{font-size:12px;color:#91a2bb;line-height:1.7}
+.empty{text-align:center;color:#91a2bb;padding:30px}
+.error{color:#ff9292;font-size:12px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+ <div class="brand">
+  <div class="logo">ر</div>
+  <div><h1>رَعْد</h1><small>RAAD Messenger</small></div>
+ </div>
+ <button class="secondary" id="logout" hidden>خروج</button>
+</header>
+
+<section id="auth" class="screen active auth">
+ <div class="logo" style="margin:auto;width:65px;height:65px;font-size:35px">ر</div>
+ <h2 id="authTitle">مرحباً بك في رعد</h2>
+ <p class="desc">تواصل مع أصدقائك في مكان واحد.</p>
+ <input id="name" placeholder="اسمك" autocomplete="name">
+ <input id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
+ <input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+ <button class="primary" id="authBtn">إنشاء حساب</button>
+ <button class="switch" id="switchAuth">لديك حساب؟ تسجيل الدخول</button>
+ <p class="error" id="authError"></p>
+</section>
+
+<section id="home" class="screen">
+ <div class="welcome">
+  <strong id="hello">أهلاً بك في رعد 👋</strong>
+  <p>محادثاتك متصلة بقاعدة بيانات Firebase.</p>
+ </div>
+ <div class="search"><input id="search" placeholder="ابحث في المحادثات..."></div>
+ <div class="list" id="chatList"></div>
+ <nav>
+  <button class="active"><span>▤</span>الدردشات</button>
+  <button id="newChat"><span>＋</span>محادثة جديدة</button>
+  <button id="settingsBtn"><span>⚙</span>حسابي</button>
+ </nav>
+</section>
+
+<section id="chat" class="screen">
+ <div class="chathead">
+  <button class="back" id="back">‹</button>
+  <div class="avatar" id="chatAvatar">ر</div>
+  <div><strong id="chatName">محادثة</strong><br><small>متصل برعد</small></div>
+ </div>
+ <div class="messages" id="messages"></div>
+ <div class="composer">
+  <input id="message" placeholder="اكتب رسالتك...">
+  <button class="send" id="send">➤</button>
+ </div>
+</section>
+
+<section id="settings" class="screen panel">
+ <h2>حسابي</h2>
+ <div class="setting">
+  <strong id="accountName"></strong>
+  <p id="accountEmail"></p>
+ </div>
+ <button class="secondary" id="settingsBack">العودة للمحادثات</button>
+</section>
+
+</div>
+
+<script type="module">
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
+import {
+ getAuth,onAuthStateChanged,
+ createUserWithEmailAndPassword,
+ signInWithEmailAndPassword,signOut
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+import {
+ getFirestore,collection,doc,setDoc,getDoc,
+ getDocs,query,where,addDoc,onSnapshot,
+ orderBy,serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const firebaseConfig={
+ apiKey:"AIzaSyCs96ZtUC7LX7aFjNC4nOXQU_I_stmn6dM",
+ authDomain:"raad-messenger.firebaseapp.com",
+ projectId:"raad-messenger",
+ storageBucket:"raad-messenger.firebasestorage.app",
+ messagingSenderId:"787689072372",
+ appId:"1:787689072372:web:dbd81262c4832bbc0660a1",
+ measurementId:"G-2KCKBPW6RY"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+
+const $=id=>document.getElementById(id);
+let user=null,loginMode=false,currentChat=null;
+let stopChats=null,stopMessages=null,chats=[];
+
+function escapeHTML(s){
+ return String(s??'').replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;',
+ '"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+
+function screen(id){
+ document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
+ $(id).classList.add('active');
+}
+
+function error(id,message){
+ $(id).textContent=message;
+}
+
+$('switchAuth').onclick=()=>{
+ loginMode=!loginMode;
+ $('name').hidden=loginMode;
+ $('authTitle').textContent=loginMode?'تسجيل الدخول':'مرحباً بك في رعد';
+ $('authBtn').textContent=loginMode?'دخول':'إنشاء حساب';
+ $('switchAuth').textContent=loginMode?'ليس لديك حساب؟ أنشئ حساباً':'لديك حساب؟ تسجيل الدخول';
+ error('authError','');
+};
+
+$('authBtn').onclick=async()=>{
+ const email=$('email').value.trim().toLowerCase();
+ const password=$('password').value;
+ const name=$('name').value.trim();
+
+ error('authError','');
+
+ if(!email||!password||(!loginMode&&!name)){
+  return error('authError','من فضلك أكمل البيانات.');
+ }
+ if(password.length<6){
+  return error('authError','كلمة المرور يجب ألا تقل عن 6 أحرف.');
+ }
+
+ $('authBtn').disabled=true;
+ try{
+  if(loginMode){
+   await signInWithEmailAndPassword(auth,email,password);
+  }else{
+   const result=await createUserWithEmailAndPassword(auth,email,password);
+   await setDoc(doc(db,'users',result.user.uid),{
+    uid:result.user.uid,
+    name,
+    email,
+    createdAt:serverTimestamp()
+   });
+  }
+ }catch(e){
+  error('authError',friendlyError(e.code));
+ }finally{
+  $('authBtn').disabled=false;
+ }
+};
+
+function friendlyError(code){
+ const errors={
+  'auth/email-already-in-use':'البريد الإلكتروني مستخدم بالفعل.',
+  'auth/invalid-email':'البريد الإلكتروني غير صحيح.',
+  'auth/weak-password':'كلمة المرور ضعيفة.',
+  'auth/invalid-credential':'البريد أو كلمة المرور غير صحيحة.',
+  'auth/network-request-failed':'تحقق من اتصال الإنترنت.',
+  'permission-denied':'راجع قواعد أمان Firestore.'
+ };
+ return errors[code]||('حدث خطأ: '+code);
+}
+
+onAuthStateChanged(auth,async u=>{
+ if(stopChats)stopChats();
+ if(stopMessages)stopMessages();
+ user=u;
+
+ if(!u){
+  screen('auth');
+  $('logout').hidden=true;
+  return;
+ }
+
+ try{
+  const ref=doc(db,'users',u.uid);
+  const profile=await getDoc(ref);
+  if(!profile.exists()){
+   await setDoc(ref,{
+    uid:u.uid,
+    name:u.email.split('@')[0],
+    email:u.email,
+    createdAt:serverTimestamp()
+   });
+  }
+
+  const p=(await getDoc(ref)).data();
+  $('hello').textContent='أهلاً '+p.name+' 👋';
+  $('accountName').textContent=p.name;
+  $('accountEmail').textContent=u.email;
+  $('logout').hidden=false;
+  screen('home');
+  listenChats();
+ }catch(e){
+  alert('تعذر تحميل الحساب: '+e.message);
+ }
+});
+
+$('logout').onclick=()=>signOut(auth);
+
+function listenChats(){
+ const q=query(collection(db,'chats'),where('members','array-contains',user.uid));
+ stopChats=onSnapshot(q,snapshot=>{
+  chats=snapshot.docs.map(d=>({id:d.id,...d.data()}));
+  renderChats();
+ },e=>alert('خطأ في المحادثات: '+e.message));
+}
+
+function renderChats(){
+ const search=$('search').value.trim().toLowerCase();
+ const filtered=chats.filter(c=>
+  (c.memberNames?.[otherUid(c)]||'').toLowerCase().includes(search)
+ );
+ $('chatList').innerHTML=filtered.length?filtered.map(c=>{
+  const other=otherUid(c);
+  const name=c.memberNames?.[other]||'مستخدم رعد';
+  return `<div class="person" data-id="${escapeHTML(c.id)}">
+   <div class="avatar">${escapeHTML(name.charAt(0))}</div>
+   <div class="info"><strong>${escapeHTML(name)}</strong>
+   <div class="preview">افتح المحادثة وابدأ التواصل</div></div>
+  </div>`;
+ }).join(''):'<div class="empty">لا توجد محادثات بعد. ابدأ محادثة جديدة.</div>';
+
+ document.querySelectorAll('#chatList .person').forEach(el=>{
+  el.onclick=()=>openChat(el.dataset.id);
+ });
+}
+
+function otherUid(c){
+ return c.members.find(id=>id!==user.uid);
+}
+
+$('search').oninput=renderChats;
+
+$('newChat').onclick=async()=>{
+ const email=prompt('اكتب البريد الإلكتروني للشخص الذي تريد مراسلته:');
+ if(!email)return;
+ const targetEmail=email.trim().toLowerCase();
+
+ if(targetEmail===user.email.toLowerCase()){
+  return alert('لا يمكنك بدء محادثة مع نفسك.');
+ }
+
+ try{
+  const q=query(collection(db,'users'),where('email','==',targetEmail));
+  const result=await getDocs(q);
+
+  if(result.empty)return alert('لم يتم العثور على حساب بهذا البريد.');
+
+  const target=result.docs[0].data();
+  const members=[user.uid,target.uid].sort();
+  const id=members.join('_');
+
+  const myProfile=(await getDoc(doc(db,'users',user.uid))).data();
+  const ref=doc(db,'chats',id);
+  const old=await getDoc(ref);
+
+  if(!old.exists()){
+   await setDoc(ref,{
+    members,
+    memberNames:{
+     [user.uid]:myProfile.name,
+     [target.uid]:target.name
+    },
+    createdAt:serverTimestamp()
+   });
+  }
+  openChat(id);
+ }catch(e){
+  alert('تعذر إنشاء المحادثة: '+e.message);
+ }
+};
+
+async function openChat(id){
+ currentChat=id;
+ const c=chats.find(x=>x.id===id);
+ if(!c)return;
+
+ const other=otherUid(c);
+ $('chatName').textContent=c.memberNames?.[other]||'مستخدم رعد';
+ $('chatAvatar').textContent=$('chatName').textContent.charAt(0);
+ screen('chat');
+
+ if(stopMessages)stopMessages();
+
+ const q=query(
+  collection(db,'chats',id,'messages'),
+  orderBy('createdAt','asc')
+ );
+
+ stopMessages=onSnapshot(q,snapshot=>{
+  $('messages').innerHTML=snapshot.docs.map(d=>{
+   const m=d.data();
+   return `<div class="msg ${m.senderId===user.uid?'mine':'theirs'}">
+    ${escapeHTML(m.text)}
+    <small>${m.createdAt?.toDate?.().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})||'...'}</small>
+   </div>`;
+  }).join('');
+  $('messages').scrollTop=$('messages').scrollHeight;
+ },e=>alert('تعذر تحميل الرسائل: '+e.message));
+}
+
+$('send').onclick=sendMessage;
+$('message').onkeydown=e=>{
+ if(e.key==='Enter')sendMessage();
+};
+
+async function sendMessage(){
+ const text=$('message').value.trim();
+ if(!text||!currentChat||!user)return;
+
+ $('send').disabled=true;
+ try{
+  await addDoc(collection(db,'chats',currentChat,'messages'),{
+   text,
+   senderId:user.uid,
+   createdAt:serverTimestamp()
+  });
+  $('message').value='';
+ }catch(e){
+  alert('لم يتم إرسال الرسالة: '+e.message);
+ }finally{
+  $('send').disabled=false;
+ }
+}
+
+$('back').onclick=()=>{
+ if(stopMessages)stopMessages();
+ currentChat=null;
+ screen('home');
+};
+
+$('settingsBtn').onclick=()=>screen('settings');
+$('settingsBack').onclick=()=>screen('home');
+</script>
+</body>
+</html>
